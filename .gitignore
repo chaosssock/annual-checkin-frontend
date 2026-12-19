@@ -1,0 +1,21 @@
+# ---- dependencies ----
+node_modules/
+
+# ---- build output ----
+dist/
+*.tsbuildinfo
+
+# ---- IDE ----
+.idea/
+.vscode/
+*.iml
+
+# ---- OS / misc ----
+.DS_Store
+Thumbs.db
+*.log
+
+# ---- env ----
+.env
+.env.local
+.env.*.local

@@ -1,0 +1,48 @@
+:root {
+  --brand: #7c1d2b;
+  --brand-deep: #5c121d;
+  --gold: #d4af37;
+  --ink: #2b2320;
+  --muted: #8a7f7a;
+  --bg: #f6f1ea;
+  --card: #fffdf9;
+  --line: #ebe3d8;
+  --ok: #2e7d5b;
+  --err: #c0392b;
+}
+
+* { box-sizing: border-box; }
+
+html, body, #app {
+  margin: 0;
+  padding: 0;
+  min-height: 100dvh;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+.checkin-page {
+  min-height: 100dvh;
+  background:
+    radial-gradient(circle at 50% -10%, rgba(212, 175, 55, .18), transparent 55%),
+    linear-gradient(180deg, var(--brand) 0%, var(--brand-deep) 32%, var(--bg) 32%);
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 8px 28px rgba(92, 18, 29, .08);
+}
+
+.muted { color: var(--muted); }
+.center { text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
