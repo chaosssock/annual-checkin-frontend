@@ -21,14 +21,35 @@ export const useScreenStore = defineStore('screen', () => {
 
   let es: EventSource | null = null
   let pollTimer: number | null = null
+  let codeTimer: number | null = null
   let sseFailCount = 0
   let stopped = false
   const SSE_FAIL_THRESHOLD = 3
+
+  /**
+   * 动态码按服务端返回的到期时间对齐刷新。
+   * SSE 的 stats/ping 不携带动态码，降级 poll 的版本号也不计入动态码，
+   * 因此必须在到期时主动拉一次全量快照，否则码会一直停留在首屏值。
+   */
+  function scheduleCodeRefresh(ok = true) {
+    if (codeTimer !== null) { window.clearTimeout(codeTimer); codeTimer = null }
+    if (stopped) return
+    const expireAt = state.value?.dynamicCodeExpireAt
+    if (!expireAt) return
+    const remain = new Date(expireAt).getTime() - Date.now()
+    // 到期后 200ms 再拉，避开时间片边界；失败退避 5s；异常时间兜底 60s
+    const delay = !ok ? 5_000 : remain > 0 ? remain + 200 : 200
+    codeTimer = window.setTimeout(async () => {
+      codeTimer = null
+      await refreshQuietly()
+    }, Math.min(delay, 60_000))
+  }
 
   /** 首屏全量快照 */
   async function loadState() {
     try {
       state.value = await screenApi.state()
+      scheduleCodeRefresh()
       return true
     } catch {
       return false
@@ -74,12 +95,18 @@ export const useScreenStore = defineStore('screen', () => {
   }
 
   async function refreshQuietly() {
-    try { state.value = await screenApi.state() } catch { /* 保持最后状态 */ }
+    let ok = false
+    try {
+      state.value = await screenApi.state()
+      ok = true
+    } catch { /* 保持最后状态 */ }
+    scheduleCodeRefresh(ok)
   }
 
   function connect() {
     stop()
     stopped = false
+    scheduleCodeRefresh() // stop() 会清掉首屏定时器，重连时重新排上
     conn.value = 'connecting'
     const url = '/api/screen/stream'
     es = new EventSource(url)
@@ -124,6 +151,7 @@ export const useScreenStore = defineStore('screen', () => {
         if (res.changed && res.state) {
           state.value = res.state
           version.value += 1
+          scheduleCodeRefresh()
         }
       } catch {
         conn.value = 'offline' // 轮询也失败：保持最后状态
@@ -142,6 +170,7 @@ export const useScreenStore = defineStore('screen', () => {
     es?.close()
     es = null
     stopPolling()
+    if (codeTimer !== null) { window.clearTimeout(codeTimer); codeTimer = null }
   }
 
   async function start() {
